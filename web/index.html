@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sports Tactical Vision Tracker — Split-Screen Broadcast & 2D Radar | Learn AI Academy</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0f172a;
+      --panel-alt: #162033;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --cyan: #06b6d4;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --accent: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Cairo", sans-serif;
+      background: radial-gradient(circle at top right, #0f1c35 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .app-shell {
+      max-width: 1460px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 18px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .brand h1 {
+      font-size: 1.18rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand .sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(6, 182, 212, 0.16);
+      color: var(--cyan);
+      border: 1px solid rgba(6, 182, 212, 0.4);
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button, .file-btn {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover, .file-btn:hover {
+      border-color: var(--accent);
+      background: #1e2d47;
+    }
+
+    button.active {
+      background: linear-gradient(135deg, #0284c7, #06b6d4);
+      color: #031522;
+      border-color: transparent;
+    }
+
+    .file-btn input { display: none; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 1120px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .split-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .viewport-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .viewport-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 14px;
+      background: rgba(22, 32, 51, 0.88);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .viewport-header strong {
+      color: var(--text);
+      font-size: 0.86rem;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #060b12;
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .scrubber-wrap {
+      flex: 1 1 220px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      width: 100%;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .toggles label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .card h2 {
+      font-size: 0.88rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--accent);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .ar-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 500;
+      direction: rtl;
+    }
+
+    .poss-bar {
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      background: #1e293b;
+      margin: 6px 0 8px;
+    }
+
+    .poss-a { background: var(--cyan); transition: width 0.2s; }
+    .poss-b { background: var(--amber); transition: width 0.2s; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .kpi-box {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+
+    .kpi-box .k-label { font-size: 0.72rem; color: var(--muted); }
+    .kpi-box .k-val { font-size: 1.05rem; font-weight: 700; margin-top: 2px; }
+
+    table.metrics {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.76rem;
+    }
+
+    table.metrics th, table.metrics td {
+      padding: 6px 4px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+      text-align: left;
+    }
+
+    table.metrics th { color: var(--muted); font-weight: 600; }
+
+    .team-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+
+    .lane-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--panel-alt);
+      margin-bottom: 6px;
+      font-size: 0.77rem;
+      border-left: 3px solid var(--emerald);
+    }
+
+    .lane-item.blocked { border-left-color: var(--rose); opacity: 0.72; }
+
+    footer {
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--muted);
+      padding: 6px;
+    }
+
+    footer a { color: var(--cyan); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <h1>
+          <span>Sports Tactical Vision Tracker</span>
+          <span class="badge">OpenCV Homography + 2D Radar</span>
+        </h1>
+        <div class="sub">
+          Split-Screen Broadcast Tracking Boxes (Top) + Synchronized Metric 2D Tactical Minimap (Bottom) ·
+          <span dir="rtl">التتبع التكتيكي الرياضي بالذكاء الاصطناعي — أكاديمية تعلم الذكاء الاصطناعي</span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="btnFootball" class="active">Football (105×68m)</button>
+        <button id="btnBasketball">Basketball (28×15m)</button>
+        <label class="file-btn">
+          Load Tactical JSON
+          <input type="file" id="jsonFileInput" accept=".json,application/json" />
+        </label>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="split-column">
+        <!-- TOP VIEWPORT: Broadcast Camera Feed with Tracking Bounding Boxes -->
+        <div class="viewport-card">
+          <div class="viewport-header">
+            <strong>1. Broadcast Camera View — Live Multi-Object Tracking Boxes</strong>
+            <span id="broadcastMeta">1280×720 · Homography H (3×3) · Reproj Err: 0.000m</span>
+          </div>
+          <canvas id="broadcastCanvas" width="1280" height="540"></canvas>
+        </div>
+
+        <!-- BOTTOM VIEWPORT: Synchronized 2D Metric Tactical Radar -->
+        <div class="viewport-card">
+          <div class="viewport-header">
+            <strong>2. Synchronized 2D Tactical Pitch / Court Radar — Trails, Passing Lanes & Compactness</strong>
+            <span id="radarMeta">Metric Projection (m) · Active Carrier & Open Passing Vectors</span>
+          </div>
+          <canvas id="radarCanvas" width="1280" height="540"></canvas>
+        </div>
+
+        <!-- PLAYBACK & OVERLAY CONTROLS -->
+        <div class="controls-bar">
+          <button id="btnPlayPause" class="active">Pause</button>
+          <button id="btnStepBack">◀ -1</button>
+          <button id="btnStepFwd">+1 ▶</button>
+          <button id="btnSpeed">1.0x</button>
+          <div class="scrubber-wrap">
+            <input type="range" id="frameSlider" min="0" max="109" value="0" />
+            <span id="timeDisplay" style="font-size:0.8rem;min-width:110px;text-align:right;">0.00s (0/110)</span>
+          </div>
+          <div class="toggles">
+            <label><input type="checkbox" id="chkBoxes" checked /> Broadcast Boxes</label>
+            <label><input type="checkbox" id="chkTrails" checked /> Radar Trails</label>
+            <label><input type="checkbox" id="chkLanes" checked /> Passing Lanes</label>
+            <label><input type="checkbox" id="chkZones" checked /> 9 Tactical Zones</label>
+            <label><input type="checkbox" id="chkHull" checked /> Compactness Hull</label>
+          </div>
+        </div>
+      </section>
+
+      <!-- TELEMETRY SIDEBAR -->
+      <aside class="sidebar">
+        <div class="card">
+          <h2>Team Possession <span class="ar-label">الاستحواذ</span></h2>
+          <div style="display:flex;justify-content:space-between;font-size:0.8rem;font-weight:600;">
+            <span id="teamALabel" style="color:var(--cyan);">Team A: 60%</span>
+            <span id="teamBLabel" style="color:var(--amber);">Team B: 40%</span>
+          </div>
+          <div class="poss-bar">
+            <div id="possBarA" class="poss-a" style="width:60%;"></div>
+            <div id="possBarB" class="poss-b" style="width:40%;"></div>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <div class="k-label">Ball Zone / المنطقة</div>
+              <div class="k-val" id="kpiBallZone" style="font-size:0.8rem;">—</div>
+            </div>
+            <div class="kpi-box">
+              <div class="k-label">Completed Passes</div>
+              <div class="k-val" id="kpiPasses">0</div>
+            </div>
+            <div class="kpi-box">
+              <div class="k-label">Team A Hull Area</div>
+              <div class="k-val" id="kpiHullA">0 m²</div>
+            </div>
+            <div class="kpi-box">
+              <div class="k-label">Team B Hull Area</div>
+              <div class="k-val" id="kpiHullB">0 m²</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Open Passing Lanes <span class="ar-label">مسارات التمرير</span></h2>
+          <div id="lanesList"></div>
+        </div>
+
+        <div class="card">
+          <h2>Sprint & Velocity Leaders <span class="ar-label">السرعة والمسافة</span></h2>
+          <table class="metrics">
+            <thead>
+              <tr>
+                <th>Player</th>
+                <th>Dist</th>
+                <th>Sprint</th>
+                <th>Peak</th>
+              </tr>
+            </thead>
+            <tbody id="playerLeaderboard"></tbody>
+          </table>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      Built by <strong>Eng. Ibrahim Elghazaly (م. إبراهيم الغزالي)</strong> — AI Solutions Lead @ ELARABY Group |
+      Founder @ <a href="https://tantajobs.com" target="_blank" rel="noopener">Learn AI Academy (tantajobs.com)</a> ·
+      <a href="https://tantajobs.com/projects" target="_blank" rel="noopener">Projects</a> · WhatsApp: +20 109 803 0332
+    </footer>
+  </div>
+
+  <!-- Pre-computed real OpenCV telemetry bundle for zero-CORS offline & GitHub Pages playback -->
+  <script src="data/demo_bundle.js"></script>
+  <script>
+    const broadcastCanvas = document.getElementById("broadcastCanvas");
+    const bCtx = broadcastCanvas.getContext("2d");
+    const radarCanvas = document.getElementById("radarCanvas");
+    const rCtx = radarCanvas.getContext("2d");
+
+    const state = {
+      dataset: null,
+      sport: "football",
+      frameIdx: 0,
+      playing: true,
+      speedMultiplier: 1.0,
+      lastTickMs: 0,
+      accumMs: 0,
+    };
+
+    const speeds = [0.5, 1.0, 1.5, 2.0];
+
+    function projectWorldToBroadcast(H_inv, wx, wy) {
+      const denom = H_inv[2][0] * wx + H_inv[2][1] * wy + H_inv[2][2];
+      const px = (H_inv[0][0] * wx + H_inv[0][1] * wy + H_inv[0][2]) / denom;
+      const py = (H_inv[1][0] * wx + H_inv[1][1] * wy + H_inv[1][2]) / denom;
+      // Scale original 1280x720 camera coordinates smoothly onto 1280x540 viewport
+      return [px, py * (broadcastCanvas.height / 720)];
+    }
+
+    function drawBroadcastLine(H_inv, p1, p2) {
+      const a = projectWorldToBroadcast(H_inv, p1[0], p1[1]);
+      const b = projectWorldToBroadcast(H_inv, p2[0], p2[1]);
+      bCtx.beginPath();
+      bCtx.moveTo(a[0], a[1]);
+      bCtx.lineTo(b[0], b[1]);
+      bCtx.stroke();
+    }
+
+    function drawBroadcastPoly(H_inv, pts, fillStyle, strokeStyle) {
+      if (!pts.length) return;
+      bCtx.beginPath();
+      pts.forEach((pt, idx) => {
+        const [x, y] = projectWorldToBroadcast(H_inv, pt[0], pt[1]);
+        if (idx === 0) bCtx.moveTo(x, y);
+        else bCtx.lineTo(x, y);
+      });
+      bCtx.closePath();
+      if (fillStyle) { bCtx.fillStyle = fillStyle; bCtx.fill(); }
+      if (strokeStyle) { bCtx.strokeStyle = strokeStyle; bCtx.stroke(); }
+    }
+
+    function drawBroadcastPitch(dataset) {
+      const { length_m: L, width_m: W } = dataset.meta.field;
+      const H_inv = dataset.calibration.H_inv;
+      const isFootball = dataset.meta.sport === "football";
+
+      // Stadium / arena dark backdrop
+      const grad = bCtx.createLinearGradient(0, 0, 0, broadcastCanvas.height);
+      grad.addColorStop(0, "#090f1d");
+      grad.addColorStop(0.28, "#111b2e");
+      grad.addColorStop(1, "#071018");
+      bCtx.fillStyle = grad;
+      bCtx.fillRect(0, 0, broadcastCanvas.width, broadcastCanvas.height);
+
+      // Perspective surface fill
+      drawBroadcastPoly(
+        H_inv,
+        [[0, 0], [L, 0], [L, W], [0, W]],
+        isFootball ? "#11462b" : "#6c4826",
+        "rgba(255,255,255,0.65)"
+      );
+
+      // Alternating grass stripes / parquet bands
+      const bands = isFootball ? 10 : 7;
+      for (let i = 0; i < bands; i += 2) {
+        const x0 = (L / bands) * i;
+        const x1 = (L / bands) * (i + 1);
+        drawBroadcastPoly(
+          H_inv,
+          [[x0, 0], [x1, 0], [x1, W], [x0, W]],
+          isFootball ? "rgba(255,255,255,0.045)" : "rgba(255,220,170,0.06)",
+          null
+        );
+      }
+
+      // Field lines in perspective
+      bCtx.lineWidth = 2;
+      bCtx.strokeStyle = "rgba(255,255,255,0.72)";
+      drawBroadcastLine(H_inv, [0, 0], [L, 0]);
+      drawBroadcastLine(H_inv, [L, 0], [L, W]);
+      drawBroadcastLine(H_inv, [L, W], [0, W]);
+      drawBroadcastLine(H_inv, [0, W], [0, 0]);
+      drawBroadcastLine(H_inv, [L / 2, 0], [L / 2, W]);
+
+      // Center circle projected through H_inv
+      const circlePts = [];
+      const radius = isFootball ? 9.15 : 1.8;
+      for (let a = 0; a <= 36; a++) {
+        const theta = (a / 36) * Math.PI * 2;
+        circlePts.push([L / 2 + Math.cos(theta) * radius, W / 2 + Math.sin(theta) * radius]);
+      }
+      drawBroadcastPoly(H_inv, circlePts, null, "rgba(255,255,255,0.7)");
+
+      if (isFootball) {
+        // Penalty boxes
+        drawBroadcastPoly(H_inv, [[0, 13.84], [16.5, 13.84], [16.5, 54.16], [0, 54.16]], null, "rgba(255,255,255,0.68)");
+        drawBroadcastPoly(H_inv, [[L - 16.5, 13.84], [L, 13.84], [L, 54.16], [L - 16.5, 54.16]], null, "rgba(255,255,255,0.68)");
+      } else {
+        // Basketball paint keys
+        drawBroadcastPoly(H_inv, [[0, 5.05], [5.8, 5.05], [5.8, 9.95], [0, 9.95]], "rgba(6,182,212,0.18)", "rgba(255,255,255,0.75)");
+        drawBroadcastPoly(H_inv, [[L - 5.8, 5.05], [L, 5.05], [L, 9.95], [L - 5.8, 9.95]], "rgba(245,158,11,0.18)", "rgba(255,255,255,0.75)");
+      }
+    }
+
+    function drawBroadcastFrame(dataset, frame) {
+      drawBroadcastPitch(dataset);
+      const showBoxes = document.getElementById("chkBoxes").checked;
+      const scaleY = broadcastCanvas.height / 720;
+      const { team_a_color: colorA, team_b_color: colorB } = dataset.meta.field;
+
+      // Draw players sorted by Y (far to near)
+      const sortedPlayers = [...frame.players].sort((a, b) => a.bbox[3] - b.bbox[3]);
+
+      for (const p of sortedPlayers) {
+        const [x1, rawY1, x2, rawY2] = p.bbox;
+        const y1 = rawY1 * scaleY;
+        const y2 = rawY2 * scaleY;
+        const w = x2 - x1;
+        const h = y2 - y1;
+        const cx = (x1 + x2) / 2;
+        const teamColor = p.team_id === "A" ? colorA : colorB;
+        const isCarrier = frame.ball_carrier_track_id === p.track_id;
+
+        // Ground shadow & anchor ring
+        bCtx.beginPath();
+        bCtx.ellipse(cx, y2, Math.max(9, w * 0.55), Math.max(4, w * 0.2), 0, 0, Math.PI * 2);
+        bCtx.strokeStyle = isCarrier ? "#10b981" : teamColor;
+        bCtx.lineWidth = isCarrier ? 3 : 2;
+        bCtx.stroke();
+
+        // Stylized athlete silhouette inside box
+        bCtx.fillStyle = teamColor;
+        bCtx.globalAlpha = 0.85;
+        bCtx.beginPath();
+        bCtx.arc(cx, y1 + h * 0.17, Math.max(4, w * 0.2), 0, Math.PI * 2);
+        bCtx.fill();
+        bCtx.fillRect(cx - w * 0.26, y1 + h * 0.3, w * 0.52, h * 0.38);
+        bCtx.globalAlpha = 1.0;
+
+        if (showBoxes) {
+          bCtx.strokeStyle = p.is_sprinting ? "#f43f5e" : teamColor;
+          bCtx.lineWidth = isCarrier ? 2.6 : 1.7;
+          bCtx.strokeRect(x1, y1, w, h);
+
+          // Top HUD tag: #Jersey | Speed km/h
+          const tag = `#${p.jersey_number ?? p.track_id} · ${p.speed_kmh.toFixed(1)} km/h`;
+          bCtx.font = "bold 11px ui-monospace, SFMono-Regular, monospace";
+          const tw = bCtx.measureText(tag).width + 10;
+          bCtx.fillStyle = "rgba(7, 11, 20, 0.86)";
+          bCtx.fillRect(cx - tw / 2, y1 - 19, tw, 16);
+          bCtx.fillStyle = p.is_sprinting ? "#fb7185" : "#f8fafc";
+          bCtx.fillText(tag, cx - tw / 2 + 5, y1 - 7);
+        }
+      }
+
+      // Ball marker in broadcast camera
+      if (frame.ball) {
+        const [bx1, by1, bx2, by2] = frame.ball.bbox;
+        const bx = (bx1 + bx2) / 2;
+        const by = ((by1 + by2) / 2) * scaleY;
+        bCtx.beginPath();
+        bCtx.arc(bx, by, 7.5, 0, Math.PI * 2);
+        bCtx.fillStyle = "#ffffff";
+        bCtx.fill();
+        bCtx.lineWidth = 2.5;
+        bCtx.strokeStyle = "#f43f5e";
+        bCtx.stroke();
+      }
+
+      // Broadcast HUD Overlay
+      bCtx.fillStyle = "rgba(7, 11, 20, 0.78)";
+      bCtx.fillRect(16, 14, 345, 36);
+      bCtx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+      bCtx.strokeRect(16, 14, 345, 36);
+      bCtx.fillStyle = "#10b981";
+      bCtx.beginPath();
+      bCtx.arc(32, 32, 5, 0, Math.PI * 2);
+      bCtx.fill();
+      bCtx.fillStyle = "#e2e8f0";
+      bCtx.font = "bold 12px ui-monospace, monospace";
+      bCtx.fillText(
+        `LIVE CV TRACKING | ${dataset.meta.sport.toUpperCase()} | F:${String(frame.frame_idx).padStart(3, "0")} | ${frame.timestamp_s.toFixed(2)}s`,
+        46,
+        36
+      );
+    }
+
+    function drawRadarFrame(dataset, frame) {
+      const { length_m: L, width_m: W, team_a_color: colorA, team_b_color: colorB } = dataset.meta.field;
+      const isFootball = dataset.meta.sport === "football";
+      const padX = 56, padY = 38;
+      const innerW = radarCanvas.width - padX * 2;
+      const innerH = radarCanvas.height - padY * 2;
+
+      const toX = (wx) => padX + (wx / L) * innerW;
+      const toY = (wy) => padY + (wy / W) * innerH;
+
+      // Clear background
+      rCtx.fillStyle = "#080f1c";
+      rCtx.fillRect(0, 0, radarCanvas.width, radarCanvas.height);
+
+      // Pitch / court surface
+      rCtx.fillStyle = isFootball ? "#0d3823" : "#4b341f";
+      rCtx.fillRect(padX, padY, innerW, innerH);
+
+      // Optional 9 tactical zones grid
+      if (document.getElementById("chkZones").checked) {
+        const thirdLabels = ["DEF THIRD", "MID THIRD", "ATT THIRD"];
+        const ballDist = dataset.analytics.ball_zone_distribution_pct || {};
+        for (let tx = 0; tx < 3; tx++) {
+          for (let ty = 0; ty < 3; ty++) {
+            const zKey = `${["defensive_third", "middle_third", "attacking_third"][tx]}:${["left_wing", "central_corridor", "right_wing"][ty]}`;
+            const pct = ballDist[zKey] || 0;
+            const zx = padX + (tx * innerW) / 3;
+            const zy = padY + (ty * innerH) / 3;
+            const isActive = frame.ball_zone === zKey;
+            rCtx.fillStyle = isActive
+              ? "rgba(16, 185, 129, 0.22)"
+              : `rgba(56, 189, 248, ${Math.min(0.18, pct / 120)})`;
+            rCtx.fillRect(zx, zy, innerW / 3, innerH / 3);
+            rCtx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+            rCtx.setLineDash([5, 5]);
+            rCtx.strokeRect(zx, zy, innerW / 3, innerH / 3);
+            rCtx.setLineDash([]);
+
+            rCtx.fillStyle = "rgba(226, 232, 240, 0.45)";
+            rCtx.font = "11px ui-monospace, monospace";
+            rCtx.fillText(`${thirdLabels[tx]} · ${pct.toFixed(0)}%`, zx + 10, zy + 18);
+          }
+        }
+      }
+
+      // Field lines
+      rCtx.strokeStyle = "rgba(255,255,255,0.75)";
+      rCtx.lineWidth = 2;
+      rCtx.strokeRect(padX, padY, innerW, innerH);
+      rCtx.beginPath();
+      rCtx.moveTo(toX(L / 2), padY);
+      rCtx.lineTo(toX(L / 2), padY + innerH);
+      rCtx.stroke();
+
+      rCtx.beginPath();
+      rCtx.arc(toX(L / 2), toY(W / 2), ((isFootball ? 9.15 : 1.8) / L) * innerW, 0, Math.PI * 2);
+      rCtx.stroke();
+
+      if (isFootball) {
+        const boxW = (16.5 / L) * innerW;
+        const boxH = (40.32 / W) * innerH;
+        const boxY = toY(13.84);
+        rCtx.strokeRect(padX, boxY, boxW, boxH);
+        rCtx.strokeRect(padX + innerW - boxW, boxY, boxW, boxH);
+      } else {
+        const keyW = (5.8 / L) * innerW;
+        const keyH = (4.9 / W) * innerH;
+        const keyY = toY(5.05);
+        rCtx.strokeRect(padX, keyY, keyW, keyH);
+        rCtx.strokeRect(padX + innerW - keyW, keyY, keyW, keyH);
+      }
+
+      // Optional Team Compactness Convex Hulls (computed via OpenCV cv2.convexHull)
+      if (document.getElementById("chkHull").checked && frame.team_shapes) {
+        [
+          { key: "A", fill: "rgba(6, 182, 212, 0.12)", stroke: "rgba(6, 182, 212, 0.55)" },
+          { key: "B", fill: "rgba(245, 158, 11, 0.12)", stroke: "rgba(245, 158, 11, 0.55)" },
+        ].forEach(({ key, fill, stroke }) => {
+          const shape = frame.team_shapes[key];
+          if (shape && shape.hull_polygon && shape.hull_polygon.length >= 3) {
+            rCtx.beginPath();
+            shape.hull_polygon.forEach(([hx, hy], idx) => {
+              if (idx === 0) rCtx.moveTo(toX(hx), toY(hy));
+              else rCtx.lineTo(toX(hx), toY(hy));
+            });
+            rCtx.closePath();
+            rCtx.fillStyle = fill;
+            rCtx.fill();
+            rCtx.strokeStyle = stroke;
+            rCtx.lineWidth = 1.6;
+            rCtx.stroke();
+
+            // Team centroid marker
+            const [cx, cy] = shape.centroid;
+            rCtx.fillStyle = stroke;
+            rCtx.font = "bold 15px monospace";
+            rCtx.fillText("✕", toX(cx) - 5, toY(cy) + 5);
+          }
+        });
+      }
+
+      // Optional Passing Lanes
+      if (document.getElementById("chkLanes").checked && frame.passing_lanes) {
+        for (const lane of frame.passing_lanes) {
+          const [sx, sy] = lane.start_world;
+          const [ex, ey] = lane.end_world;
+          rCtx.beginPath();
+          rCtx.setLineDash(lane.is_open ? [9, 6] : [4, 6]);
+          rCtx.strokeStyle = lane.is_open
+            ? `rgba(16, 185, 129, ${0.45 + lane.openness_score * 0.5})`
+            : "rgba(244, 63, 94, 0.45)";
+          rCtx.lineWidth = lane.is_open ? 2.6 : 1.5;
+          rCtx.moveTo(toX(sx), toY(sy));
+          rCtx.lineTo(toX(ex), toY(ey));
+          rCtx.stroke();
+          rCtx.setLineDash([]);
+
+          if (lane.is_open) {
+            const mx = (toX(sx) + toX(ex)) / 2;
+            const my = (toY(sy) + toY(ey)) / 2;
+            const label = `${Math.round(lane.openness_score * 100)}%${lane.lines_broken > 0 ? ` (+${lane.lines_broken}L)` : ""}`;
+            rCtx.fillStyle = "rgba(7, 11, 20, 0.85)";
+            rCtx.fillRect(mx - 28, my - 10, 56, 16);
+            rCtx.fillStyle = "#34d399";
+            rCtx.font = "bold 10px ui-monospace, monospace";
+            rCtx.fillText(label, mx - 23, my + 2);
+          }
+        }
+      }
+
+      // Optional Player Movement Trails
+      if (document.getElementById("chkTrails").checked) {
+        for (const p of frame.players) {
+          const trail = p.trail || [];
+          if (trail.length < 2) continue;
+          const baseRGB = p.team_id === "A" ? "6, 182, 212" : "245, 158, 11";
+          for (let i = 1; i < trail.length; i++) {
+            const alpha = (i / trail.length) * 0.85;
+            rCtx.beginPath();
+            rCtx.strokeStyle = `rgba(${baseRGB}, ${alpha.toFixed(2)})`;
+            rCtx.lineWidth = 1.5 + (i / trail.length) * 2.5;
+            rCtx.moveTo(toX(trail[i - 1][0]), toY(trail[i - 1][1]));
+            rCtx.lineTo(toX(trail[i][0]), toY(trail[i][1]));
+            rCtx.stroke();
+          }
+        }
+      }
+
+      // Player Nodes on 2D Minimap
+      for (const p of frame.players) {
+        const px = toX(p.world_x);
+        const py = toY(p.world_y);
+        const teamColor = p.team_id === "A" ? colorA : colorB;
+        const isCarrier = frame.ball_carrier_track_id === p.track_id;
+
+        if (isCarrier) {
+          rCtx.beginPath();
+          rCtx.arc(px, py, 19, 0, Math.PI * 2);
+          rCtx.strokeStyle = "#10b981";
+          rCtx.lineWidth = 3;
+          rCtx.stroke();
+        }
+
+        rCtx.beginPath();
+        rCtx.arc(px, py, 13, 0, Math.PI * 2);
+        rCtx.fillStyle = teamColor;
+        rCtx.fill();
+        rCtx.lineWidth = 2.2;
+        rCtx.strokeStyle = p.is_sprinting ? "#f43f5e" : "#070b14";
+        rCtx.stroke();
+
+        rCtx.fillStyle = "#04111c";
+        rCtx.font = "bold 11px ui-monospace, monospace";
+        rCtx.textAlign = "center";
+        rCtx.textBaseline = "middle";
+        rCtx.fillText(String(p.jersey_number ?? p.track_id), px, py);
+      }
+      rCtx.textAlign = "left";
+      rCtx.textBaseline = "alphabetic";
+
+      // Ball on 2D Minimap
+      if (frame.ball) {
+        const bx = toX(frame.ball.world_x);
+        const by = toY(frame.ball.world_y);
+        rCtx.beginPath();
+        rCtx.arc(bx, by, 7.5, 0, Math.PI * 2);
+        rCtx.fillStyle = "#ffffff";
+        rCtx.fill();
+        rCtx.lineWidth = 2.5;
+        rCtx.strokeStyle = "#f43f5e";
+        rCtx.stroke();
+      }
+    }
+
+    function updateSidebar(dataset, frame) {
+      const { possession_pct, completed_pass_count, player_metrics } = dataset.analytics;
+      const { team_a_name, team_b_name, team_a_color, team_b_color } = dataset.meta.field;
+
+      document.getElementById("teamALabel").textContent = `${team_a_name}: ${possession_pct.A}%`;
+      document.getElementById("teamBLabel").textContent = `${team_b_name}: ${possession_pct.B}%`;
+      document.getElementById("possBarA").style.width = `${possession_pct.A}%`;
+      document.getElementById("possBarB").style.width = `${possession_pct.B}%`;
+
+      document.getElementById("kpiBallZone").textContent = (frame.ball_zone || "—").replace(":", " / ").replaceAll("_", " ");
+      document.getElementById("kpiPasses").textContent = String(completed_pass_count);
+      document.getElementById("kpiHullA").textContent = `${frame.team_shapes?.A?.compactness_area_m2 ?? 0} m²`;
+      document.getElementById("kpiHullB").textContent = `${frame.team_shapes?.B?.compactness_area_m2 ?? 0} m²`;
+
+      document.getElementById("broadcastMeta").textContent =
+        `1280×720 · OpenCV Homography (${dataset.calibration.ransac_inliers} inliers) · Reproj Err: ${dataset.calibration.world_reproj_error_m}m`;
+      document.getElementById("radarMeta").textContent =
+        `${dataset.meta.field.length_m}m × ${dataset.meta.field.width_m}m Metric Pitch · Sprint ≥ ${dataset.meta.field.sprint_speed_kmh} km/h`;
+
+      // Passing lanes list
+      const lanesEl = document.getElementById("lanesList");
+      if (!frame.passing_lanes || frame.passing_lanes.length === 0) {
+        lanesEl.innerHTML = `<div style="font-size:0.78rem;color:var(--muted);">Ball in flight / contested — awaiting carrier lock.</div>`;
+      } else {
+        lanesEl.innerHTML = frame.passing_lanes.slice(0, 5).map((l) => `
+          <div class="lane-item ${l.is_open ? "" : "blocked"}">
+            <span><strong>#${l.from_jersey ?? l.from_track_id} → #${l.to_jersey ?? l.to_track_id}</strong> (${l.distance_m}m)</span>
+            <span>${l.is_open ? "OPEN" : "BLOCKED"} ${Math.round(l.openness_score * 100)}%${l.lines_broken ? ` · +${l.lines_broken}L` : ""}</span>
+          </div>
+        `).join("");
+      }
+
+      // Player sprint & velocity leaderboard (top 8 by peak speed)
+      const topPlayers = [...player_metrics]
+        .sort((a, b) => b.peak_speed_kmh - a.peak_speed_kmh)
+        .slice(0, 8);
+      document.getElementById("playerLeaderboard").innerHTML = topPlayers.map((p) => `
+        <tr>
+          <td><span class="team-dot" style="background:${p.team_id === "A" ? team_a_color : team_b_color};"></span>${p.team_id}#${p.jersey_number ?? p.track_id}</td>
+          <td>${p.total_distance_m.toFixed(1)}m</td>
+          <td>${p.sprint_distance_m.toFixed(1)}m</td>
+          <td><strong>${p.peak_speed_kmh.toFixed(1)}</strong> km/h</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderCurrentFrame() {
+      if (!state.dataset || !state.dataset.frames.length) return;
+      const frame = state.dataset.frames[state.frameIdx];
+      drawBroadcastFrame(state.dataset, frame);
+      drawRadarFrame(state.dataset, frame);
+      updateSidebar(state.dataset, frame);
+
+      const slider = document.getElementById("frameSlider");
+      slider.max = state.dataset.frames.length - 1;
+      slider.value = state.frameIdx;
+      document.getElementById("timeDisplay").textContent =
+        `${frame.timestamp_s.toFixed(2)}s (${state.frameIdx + 1}/${state.dataset.frames.length})`;
+    }
+
+    function loadSportDataset(sport) {
+      state.sport = sport;
+      state.frameIdx = 0;
+      document.getElementById("btnFootball").classList.toggle("active", sport === "football");
+      document.getElementById("btnBasketball").classList.toggle("active", sport === "basketball");
+
+      if (window.TACTICAL_DEMO_DATASETS && window.TACTICAL_DEMO_DATASETS[sport]) {
+        state.dataset = window.TACTICAL_DEMO_DATASETS[sport];
+        renderCurrentFrame();
+        return;
+      }
+
+      fetch(`data/demo_${sport}_tactical.json`)
+        .then((res) => res.json())
+        .then((data) => {
+          state.dataset = data;
+          renderCurrentFrame();
+        });
+    }
+
+    function tick(nowMs) {
+      if (state.playing && state.dataset && state.dataset.frames.length > 0) {
+        if (!state.lastTickMs) state.lastTickMs = nowMs;
+        const delta = nowMs - state.lastTickMs;
+        state.lastTickMs = nowMs;
+        const frameDurationMs = (1000 / (state.dataset.meta.fps || 15)) / state.speedMultiplier;
+        state.accumMs += delta;
+        if (state.accumMs >= frameDurationMs) {
+          state.accumMs = 0;
+          state.frameIdx = (state.frameIdx + 1) % state.dataset.frames.length;
+          renderCurrentFrame();
+        }
+      } else {
+        state.lastTickMs = nowMs;
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // Event bindings
+    document.getElementById("btnFootball").addEventListener("click", () => loadSportDataset("football"));
+    document.getElementById("btnBasketball").addEventListener("click", () => loadSportDataset("basketball"));
+    document.getElementById("btnPlayPause").addEventListener("click", (e) => {
+      state.playing = !state.playing;
+      e.target.textContent = state.playing ? "Pause" : "Play";
+      e.target.classList.toggle("active", state.playing);
+    });
+    document.getElementById("btnStepBack").addEventListener("click", () => {
+      if (!state.dataset) return;
+      state.playing = false;
+      document.getElementById("btnPlayPause").textContent = "Play";
+      state.frameIdx = (state.frameIdx - 1 + state.dataset.frames.length) % state.dataset.frames.length;
+      renderCurrentFrame();
+    });
+    document.getElementById("btnStepFwd").addEventListener("click", () => {
+      if (!state.dataset) return;
+      state.playing = false;
+      document.getElementById("btnPlayPause").textContent = "Play";
+      state.frameIdx = (state.frameIdx + 1) % state.dataset.frames.length;
+      renderCurrentFrame();
+    });
+    document.getElementById("btnSpeed").addEventListener("click", (e) => {
+      const idx = (speeds.indexOf(state.speedMultiplier) + 1) % speeds.length;
+      state.speedMultiplier = speeds[idx];
+      e.target.textContent = `${state.speedMultiplier.toFixed(1)}x`;
+    });
+    document.getElementById("frameSlider").addEventListener("input", (e) => {
+      state.frameIdx = Number(e.target.value);
+      renderCurrentFrame();
+    });
+    ["chkBoxes", "chkTrails", "chkLanes", "chkZones", "chkHull"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", renderCurrentFrame);
+    });
+    document.getElementById("jsonFileInput").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          state.dataset = JSON.parse(String(reader.result));
+          state.frameIdx = 0;
+          renderCurrentFrame();
+        } catch (err) {
+          alert("Invalid tactical JSON file: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    loadSportDataset("football");
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
